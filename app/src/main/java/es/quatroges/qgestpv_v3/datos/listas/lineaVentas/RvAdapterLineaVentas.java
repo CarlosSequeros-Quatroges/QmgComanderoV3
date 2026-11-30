@@ -37,9 +37,14 @@ public class RvAdapterLineaVentas extends RecyclerView.Adapter<RvAdapterLineaVen
     static ArrayList<ClaseLineaVentas> listaLineaVentas;
     static Context context;
     static FragmentLineaVentas fragmentLineaVentas;
-    /** icono de las lineas con pension: el del tramo que se aplica a la submesa actual (lo fija ActivityInicio.muestraPension);
-     *  0 si la pension no se aplica a la submesa (las lineas del TPV traen el codigo de pension aunque aplicap sea N) */
+    /** icono de las lineas con pension: el del tramo vigente en la submesa (lo fija ActivityInicio.muestraPension); 0 si no se conoce */
     public static int iconoPension = 0;
+
+    /** Icono de una linea segun su propio campo pension (lo recuperado del servidor, o lo fijado al añadirla); 0 si no lleva pension. */
+    public static int iconoLinea(String pension) {
+        if (pension == null || pension.trim().isEmpty()) return 0;
+        return iconoPension != 0 ? iconoPension : R.drawable.aceptar;
+    }
     /** pedido web: las lineas solo se pueden eliminar; sin arrastre para cambiar el orden de plato (lo fija ActivityInicio.cargaLineaVentas) */
     public static boolean soloBorrar = false;
     private final ArrayList<Integer> posicionesAgrupadas = new ArrayList<>();
@@ -143,9 +148,10 @@ public class RvAdapterLineaVentas extends RecyclerView.Adapter<RvAdapterLineaVen
         else
             categoriaViewHolder.ivObservaciones.setVisibility(View.INVISIBLE);
 
-        if (!lineaVenta.pension.equalsIgnoreCase("") && iconoPension != 0) {
-            // la linea con pension puede tener importe (preciop): se muestra la pension aplicada, no el euro tachado
-            categoriaViewHolder.ivPension.setBackgroundResource(iconoPension);
+        int iconoLinea = iconoLinea(lineaVenta.pension);
+        if (iconoLinea != 0) {
+            // manda el campo pension de la linea: la linea con pension puede tener importe (preciop), se muestra la pension aplicada
+            categoriaViewHolder.ivPension.setBackgroundResource(iconoLinea);
             categoriaViewHolder.ivPension.setVisibility(View.VISIBLE);
         }
         else {

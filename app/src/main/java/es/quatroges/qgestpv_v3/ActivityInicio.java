@@ -6768,10 +6768,10 @@ public class ActivityInicio extends AppCompatActivity
         tvBarPension.setVisibility(VISIBLE);
         tvBarPension.setText(submesa.pension);
 
-        // tramo de pension aplicado al abrir la mesa (desayuno, almuerzo, cena) si se aplica; rojo si no se aplica
+        // tramo de pension vigente (desayuno, almuerzo, cena) si se aplica ahora; rojo si no se aplica
         ivAplicaPension.setImageResource(submesa.iconoPension());
-        // las lineas con pension muestran el mismo tramo en vez del euro tachado; sin icono si la pension no se aplica
-        RvAdapterLineaVentas.iconoPension = submesa.pensionAplicada() ? submesa.iconoPensionAplicada() : 0;
+        // las lineas que llevan pension (campo pension de cada linea) muestran el tramo vigente, o el check si no hay tramo
+        RvAdapterLineaVentas.iconoPension = submesa.iconoPensionAplicada();
 
 
     }

@@ -106,9 +106,10 @@ public class RvAdapterResumenComanda extends RecyclerView.Adapter<RvAdapterResum
         }
 
         categoriaViewHolder.ivPension.setVisibility(GONE);
-        // mismo icono y criterio que las lineas de venta: tramo aplicado; nada si la pension no se aplica a la submesa
-        if (!listaLineaVentas.get(i).pension.equalsIgnoreCase("") && RvAdapterLineaVentas.iconoPension != 0) {
-            categoriaViewHolder.ivPension.setBackgroundResource(RvAdapterLineaVentas.iconoPension);
+        // mismo icono y criterio que las lineas de venta: manda el campo pension de cada linea
+        int iconoLinea = RvAdapterLineaVentas.iconoLinea(listaLineaVentas.get(i).pension);
+        if (iconoLinea != 0) {
+            categoriaViewHolder.ivPension.setBackgroundResource(iconoLinea);
             categoriaViewHolder.ivPension.setVisibility(View.VISIBLE);
         }
 
