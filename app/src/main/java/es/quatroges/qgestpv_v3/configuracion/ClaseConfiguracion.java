@@ -19,6 +19,8 @@ public class ClaseConfiguracion {
     public int refrescoMesas;
     /** vibrar el terminal (3 pulsos, cada minuto) mientras haya pedidos web nuevos sin ver */
     public boolean vibrarPedidos;
+    /** margen de cortesia en minutos, antes y despues de cada tramo horario, para aplicar la pension (10 si no esta configurado) */
+    public int margenPension;
     public boolean pagoEfectivo;
     public boolean pagoTarjeta;
     public boolean pagoCuentacasa;
@@ -71,6 +73,7 @@ public class ClaseConfiguracion {
         this.timerFragment =10;
         this.refrescoMesas = 15;
         this.vibrarPedidos = true;
+        this.margenPension = 10;
         this.pagoEfectivo = true;
         this.pagoTarjeta = true;
         this.pagoCuentacasa = false;

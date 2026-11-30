@@ -29,7 +29,7 @@ import es.quatroges.qgestpv_v3.utils.ClaseUtils;
 public class FragmentConfigParametros extends Fragment {
     private static final String TAG = "FragmentConfigWs";
 
-    private static EditText etEmpresa, etCodigo,etTimerFragment, etRefrescoMesas;
+    private static EditText etEmpresa, etCodigo,etTimerFragment, etRefrescoMesas, etMargenPension;
     private static TextView  tvResolucion, tvLayout;
     private static CheckBox chkDemo,chkCargaLineasVenta, chkClaveCamareros, chkPax,
                             chkEfectivo,chkTarjeta,chkEfeTar,chkCuentacasa,chkCredito,chkPension, chkMantenerVenta,
@@ -86,6 +86,13 @@ public class FragmentConfigParametros extends Fragment {
         bundle.putInt("refrescoMesas", Math.max(0, refresco));
         bundle.putBoolean("vibrarPedidos", chkVibrarPedidos.isChecked());
 
+        int margenPension = 10;
+        try {
+            margenPension = Integer.parseInt(etMargenPension.getText().toString().trim());
+        }
+        catch (NumberFormatException ne){}
+        bundle.putInt("margenPension", Math.max(0, margenPension));
+
         return bundle;
     }
 
@@ -112,6 +119,7 @@ public class FragmentConfigParametros extends Fragment {
         etTimerFragment=rootView.findViewById(R.id.etTimerFragment);
         etRefrescoMesas=rootView.findViewById(R.id.etRefrescoMesas);
         chkVibrarPedidos = rootView.findViewById(R.id.chkVibrarPedidos);
+        etMargenPension = rootView.findViewById(R.id.etMargenPension);
 
         chkDemo = rootView.findViewById(R.id.chkDemo);
         chkCargaLineasVenta = rootView.findViewById(R.id.chkCargaLineasVenta);
@@ -146,6 +154,7 @@ public class FragmentConfigParametros extends Fragment {
         etTimerFragment.setText(String.valueOf(bdatos.getInt("timerFragment",5)));
         etRefrescoMesas.setText(String.valueOf(bdatos.getInt("refrescoMesas",15)));
         chkVibrarPedidos.setChecked(bdatos.getBoolean("vibrarPedidos", true));
+        etMargenPension.setText(String.valueOf(bdatos.getInt("margenPension", 10)));
 
         chkDemo.setChecked(bdatos.getBoolean("demo"));
         chkCargaLineasVenta.setChecked(bdatos.getBoolean("cargaLineasVenta"));

@@ -3992,6 +3992,9 @@ public class ActivityInicio extends AppCompatActivity
                         case "vibrar_pedidos":
                             configuracion.vibrarPedidos = Boolean.valueOf(parametro.getValor().toLowerCase());
                             break;
+                        case "margen_pension":
+                            configuracion.margenPension = Integer.valueOf(parametro.getValor().trim());
+                            break;
                         case "timer_fragment":
                             configuracion.timerFragment = Integer.valueOf(parametro.getValor());
                             break;
@@ -5246,19 +5249,67 @@ public class ActivityInicio extends AppCompatActivity
         // tramo aplicado al abrir la mesa: si aun no se calculo (mesa no abierta en este terminal) se deduce de la hora de apertura
         if (submesa.pensionAplicada() && (submesa.tipoPensionAplicada == null || submesa.tipoPensionAplicada.isEmpty())) {
             String horaApertura = estadoMesa.getApertura() != null ? estadoMesa.getApertura() : submesa.horaApertura;
-            submesa.tipoPensionAplicada = tramoPorHoraApertura(horaApertura, horarios);
+            submesa.tipoPensionAplicada = tramoPorHoraApertura(horaApertura, horarios, margenPensionMinutos());
         }
     }
 
-    /** Tipo de tramo (D/A/C) cuyo horario contiene la hora de apertura, con la misma comparacion que calculaAplicaPension; "" si ninguno. */
-    private static String tramoPorHoraApertura(String horaApertura, List<Hora_Comidas> horarios) {
+    /**
+     * Tipo de tramo (D/A/C) cuyo horario contiene la hora de apertura, con la misma comparacion que calculaAplicaPension; "" si ninguno.
+     * Se prefiere el tramo que la contiene sin margen; si no hay, el primero que la contiene con el margen de cortesia.
+     */
+    private static String tramoPorHoraApertura(String horaApertura, List<Hora_Comidas> horarios, int margenMinutos) {
         if (horaApertura == null || horaApertura.isEmpty() || horarios == null) return "";
+        String conMargen = "";
         for (Hora_Comidas horario : horarios) {
-            if (horaApertura.compareTo(horario.getDesde_hora()) > 0 && horaApertura.compareTo(horario.getHasta_hora()) < 0) {
+            if (horaEnTramo(horaApertura, horario.getDesde_hora(), horario.getHasta_hora(), 0)) {
                 return horario.getTipo();
             }
+            if (conMargen.isEmpty() && horaEnTramo(horaApertura, horario.getDesde_hora(), horario.getHasta_hora(), margenMinutos)) {
+                conMargen = horario.getTipo();
+            }
         }
-        return "";
+        return conMargen;
+    }
+
+    /** Margen de cortesia configurado (parametro margen_pension); 10 minutos si no hay configuracion. */
+    private static int margenPensionMinutos() {
+        return configuracion == null ? 10 : Math.max(0, configuracion.margenPension);
+    }
+
+    /** Segundos desde medianoche de una hora "HH:mm" o "HH:mm:ss"; -1 si no tiene ese formato. */
+    private static int segundosDelDia(String hora) {
+        if (hora == null) return -1;
+        String[] partes = hora.trim().split(":");
+        if (partes.length < 2) return -1;
+        try {
+            int h = Integer.parseInt(partes[0].trim());
+            int m = Integer.parseInt(partes[1].trim());
+            int sg = partes.length > 2 ? Integer.parseInt(partes[2].trim()) : 0;
+            return h * 3600 + m * 60 + sg;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    /**
+     * true si la hora cae dentro del tramo [desde - margen, hasta + margen] (margen en minutos).
+     * Un tramo con hasta < desde se entiende que pasa por medianoche.
+     * Si alguna hora no se puede interpretar se compara como texto, sin margen, igual que antes.
+     */
+    private static boolean horaEnTramo(String hora, String desde, String hasta, int margenMinutos) {
+        int h = segundosDelDia(hora);
+        int d = segundosDelDia(desde);
+        int f = segundosDelDia(hasta);
+        if (h < 0 || d < 0 || f < 0) {
+            return hora != null && desde != null && hasta != null && hora.compareTo(desde) > 0 && hora.compareTo(hasta) < 0;
+        }
+        int margen = Math.max(0, margenMinutos) * 60;
+        int ini = d - margen;
+        int fin = f + margen;
+        if (f < d) {   // tramo que cruza medianoche: cena 20:00 - 01:00
+            return h >= ini || h <= fin;
+        }
+        return h >= ini && h <= fin;
     }
 
     private static void cargaLineasVenta(Intent intent) {
@@ -6740,7 +6791,7 @@ public class ActivityInicio extends AppCompatActivity
      * calculaAplicaPension se ejecuta siempre para disponer del tipo y tramo horario que se muestran en pantalla.
      */
     private static void determinaAplicaPension(ClaseSubMesas submesa, String aplicapServidor, boolean mesaVacia) {
-        calculaAplicaPension(submesa);
+        calculaAplicaPension(submesa, margenPensionMinutos());
 
         if (aplicapServidor == null || aplicapServidor.trim().isEmpty()) {
             submesa.aplicap = submesa.aplicaPension ? "S" : "N";
@@ -6755,9 +6806,12 @@ public class ActivityInicio extends AppCompatActivity
         }
     }
 
-    private static void calculaAplicaPension(ClaseSubMesas submesa) {
-
-
+    /**
+     * Comprueba si la hora de apertura de la submesa cae en algun tramo horario (D/A/C) compatible con su tipo de pension.
+     * El tramo se amplia con el margen de cortesia (minutos antes y despues). Si la hora cae en varios tramos compatibles gana
+     * siempre aplicar la pension; para el tipo/horario mostrado se prefiere el tramo que la contiene sin margen.
+     */
+    private static void calculaAplicaPension(ClaseSubMesas submesa, int margenMinutos) {
 
         List<Hora_Comidas> horarios = null;
         try {
@@ -6773,22 +6827,14 @@ public class ActivityInicio extends AppCompatActivity
         submesa.horarioPensionAplicado = "";
         if (horarios != null) {
 
+            // horario gettipo puede ser D A C (DESAYUNO - ALMUERZO - CENA)
+            // LAS PENSIONES TIPOPENSION PUEDE SER: SD SA  SC  DA AC MP  PC TI
             ArrayList<String> tiposValidos = new ArrayList<>();
+            Hora_Comidas tramoExacto = null;
+            Hora_Comidas tramoConMargen = null;
 
             for (Hora_Comidas horario : horarios) {
 
-                //esto esta mal. horario gettipo puede ser D A C (DESAYUNO - ALMUERZO - CENA)
-                //LAS PENSIONES TIPOPENSION PUEDE SER: SD SA  SC  DA AC MP  PC TI
-                /*
-                if (submesa.tipoPension.contains(horario.getTipo())) {
-                    if (submesa.horaApertura.compareTo(horario.getDesde_hora())> 0  && submesa.horaApertura.compareTo(horario.getHasta_hora()) <0) {
-                        submesa.aplicaPension = true;
-                        submesa.tipoPensionAplicada = horario.getTipo();
-                        submesa.horarioPensionAplicado = horario.getDesde_hora() + " - "+ horario.getHasta_hora();
-                        break;
-                    }
-                }
-                */
                 tiposValidos.clear();
                 if (horario.getTipo().equalsIgnoreCase("D")) {
                     tiposValidos.add("SD");
@@ -6813,14 +6859,19 @@ public class ActivityInicio extends AppCompatActivity
                 }
 
                 if (tiposValidos.contains(submesa.tipoPension)) {
-                    if (submesa.horaApertura.compareTo(horario.getDesde_hora())> 0  && submesa.horaApertura.compareTo(horario.getHasta_hora()) <0) {
-                        submesa.aplicaPension = true;
-                        submesa.tipoPensionAplicada = horario.getTipo();
-                        submesa.horarioPensionAplicado = horario.getDesde_hora() + " - "+ horario.getHasta_hora();
-                        break;
+                    if (tramoExacto == null && horaEnTramo(submesa.horaApertura, horario.getDesde_hora(), horario.getHasta_hora(), 0)) {
+                        tramoExacto = horario;
+                    } else if (tramoConMargen == null && horaEnTramo(submesa.horaApertura, horario.getDesde_hora(), horario.getHasta_hora(), margenMinutos)) {
+                        tramoConMargen = horario;
                     }
                 }
+            }
 
+            Hora_Comidas aplicado = tramoExacto != null ? tramoExacto : tramoConMargen;
+            if (aplicado != null) {
+                submesa.aplicaPension = true;
+                submesa.tipoPensionAplicada = aplicado.getTipo();
+                submesa.horarioPensionAplicado = aplicado.getDesde_hora() + " - " + aplicado.getHasta_hora();
             }
         }
 

@@ -112,6 +112,7 @@ public class ActivityConfig extends AppCompatActivity implements
         bundle.putInt("timerFragment", configuracion.timerFragment);
         bundle.putInt("refrescoMesas", configuracion.refrescoMesas);
         bundle.putBoolean("vibrarPedidos", configuracion.vibrarPedidos);
+        bundle.putInt("margenPension", configuracion.margenPension);
         bundle.putBoolean("pagoEfectivo",configuracion.pagoEfectivo);
         bundle.putBoolean("pagoTarjeta",configuracion.pagoTarjeta);
         bundle.putBoolean("pagoEfeTar",configuracion.pagoEfeTar);
@@ -536,6 +537,9 @@ public class ActivityConfig extends AppCompatActivity implements
                             break;
                         case "vibrar_pedidos":
                             configuracion.vibrarPedidos = Boolean.valueOf(parametro.getValor().toLowerCase());
+                            break;
+                        case "margen_pension":
+                            configuracion.margenPension = Integer.valueOf(parametro.getValor().trim());
                             break;
                         case "timer_fragment":
                             configuracion.timerFragment = Integer.valueOf(parametro.getValor());
