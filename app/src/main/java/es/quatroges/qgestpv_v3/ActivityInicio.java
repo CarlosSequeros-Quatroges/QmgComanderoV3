@@ -6756,7 +6756,6 @@ public class ActivityInicio extends AppCompatActivity
         // la rejilla de productos muestra el precio con pension cuando corresponde
         ClaseProductos.pensionAplicada = (submesa != null && submesa.aplicaPension) ? submesa.pension : null;
         ivAplicaPension.setImageResource(R.drawable.pension_no);
-        RvAdapterLineaVentas.iconoPension = 0;
         tvBarPension.setText("");
         ivAplicaPension.setVisibility(INVISIBLE);
         tvBarPension.setVisibility(INVISIBLE);
@@ -6768,10 +6767,9 @@ public class ActivityInicio extends AppCompatActivity
         tvBarPension.setVisibility(VISIBLE);
         tvBarPension.setText(submesa.pension);
 
-        // tramo de pension vigente (desayuno, almuerzo, cena) si se aplica ahora; rojo si no se aplica
+        // tramo de pension vigente (desayuno, almuerzo, cena) si se aplica ahora; rojo si no se aplica.
+        // Las lineas llevan su propio icono verde fijo segun su campo pension (RvAdapterLineaVentas.iconoLinea)
         ivAplicaPension.setImageResource(submesa.iconoPension());
-        // las lineas que llevan pension (campo pension de cada linea) muestran el tramo vigente, o el check si no hay tramo
-        RvAdapterLineaVentas.iconoPension = submesa.iconoPensionAplicada();
 
 
     }

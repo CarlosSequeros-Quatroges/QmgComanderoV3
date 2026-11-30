@@ -37,13 +37,11 @@ public class RvAdapterLineaVentas extends RecyclerView.Adapter<RvAdapterLineaVen
     static ArrayList<ClaseLineaVentas> listaLineaVentas;
     static Context context;
     static FragmentLineaVentas fragmentLineaVentas;
-    /** icono de las lineas con pension: el del tramo vigente en la submesa (lo fija ActivityInicio.muestraPension); 0 si no se conoce */
-    public static int iconoPension = 0;
-
-    /** Icono de una linea segun su propio campo pension (lo recuperado del servidor, o lo fijado al añadirla); 0 si no lleva pension. */
+    /** Icono de una linea segun su propio campo pension (lo recuperado del servidor, o lo fijado al añadirla):
+     *  verde fijo, sin distinguir el tramo; 0 si no lleva pension. */
     public static int iconoLinea(String pension) {
         if (pension == null || pension.trim().isEmpty()) return 0;
-        return iconoPension != 0 ? iconoPension : R.drawable.aceptar;
+        return R.drawable.pension_si;
     }
     /** pedido web: las lineas solo se pueden eliminar; sin arrastre para cambiar el orden de plato (lo fija ActivityInicio.cargaLineaVentas) */
     public static boolean soloBorrar = false;
