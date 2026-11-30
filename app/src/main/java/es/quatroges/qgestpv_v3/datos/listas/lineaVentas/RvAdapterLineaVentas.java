@@ -38,10 +38,10 @@ public class RvAdapterLineaVentas extends RecyclerView.Adapter<RvAdapterLineaVen
     static Context context;
     static FragmentLineaVentas fragmentLineaVentas;
     /** Icono de una linea segun su propio campo pension (lo recuperado del servidor, o lo fijado al añadirla):
-     *  verde fijo, sin distinguir el tramo; 0 si no lleva pension. */
+     *  verde fijo (pension_almuerzo), sin distinguir el tramo; 0 si no lleva pension. */
     public static int iconoLinea(String pension) {
         if (pension == null || pension.trim().isEmpty()) return 0;
-        return R.drawable.pension_si;
+        return R.drawable.pension_almuerzo;
     }
     /** pedido web: las lineas solo se pueden eliminar; sin arrastre para cambiar el orden de plato (lo fija ActivityInicio.cargaLineaVentas) */
     public static boolean soloBorrar = false;
