@@ -1051,7 +1051,7 @@ public class ActivityInicio extends AppCompatActivity
         ArrayList<ActualizaPax> submesas = new ArrayList<>();
         for (ClaseSubMesas submesa : mesa.submesas) {
             ActualizaPax datosSubmesa = new ActualizaPax(submesa.submesa, submesa.codenl, submesa.pax, submesa.habitacion);
-            // el backend graba en la cabecera de la mesa la pension y si se aplica (criterio fijado al abrirla)
+            // el backend graba en la cabecera de la mesa la pension y si se aplica (criterio vigente al entrar en la comanda)
             datosSubmesa.setPensionDesde(submesa.pension, submesa.aplicaPension);
             submesa.aplicap = submesa.aplicaPension ? "S" : "N";
             submesas.add(datosSubmesa);
@@ -1368,7 +1368,7 @@ public class ActivityInicio extends AppCompatActivity
 
 
                 ClaseSubMesas nuevaSubmesa = new ClaseSubMesas(mesa.nSubmesas, ClaseSubMesas.enEstados.abierta, false, 0, 0,submesa.habitacion, submesa.pension,submesa.descPension,submesa.tipoPension,submesa.descTipoPension, false, horaApertura,"","");
-                determinaAplicaPension(nuevaSubmesa, null, true); // criterio por horario en el momento de abrirla
+                determinaAplicaPension(nuevaSubmesa); // criterio por la hora actual
                 mesa.submesas.add(nuevaSubmesa);
                 if (fragmentSubmesas != null) fragmentSubmesas.actualizaSubmesas();
                 return true;
@@ -2703,12 +2703,8 @@ public class ActivityInicio extends AppCompatActivity
                 mesa.submesas.get(subMesaSel).descPension = intent.getStringExtra("desc_pension");
                 mesa.submesas.get(subMesaSel).tipoPension = intent.getStringExtra("tipo_pension");
                 mesa.submesas.get(subMesaSel).descTipoPension = intent.getStringExtra("desc_tipo_pension");
-                {
-                    ClaseSubMesas smPension = mesa.submesas.get(subMesaSel);
-                    boolean sinLineas = smPension.lineasVentas == null || smPension.lineasVentas.isEmpty();
-                    // con lineas ya comandadas se respeta el criterio fijado; si no, se decide ahora por horario
-                    determinaAplicaPension(smPension, (sinLineas || smPension.aplicap.isEmpty()) ? null : smPension.aplicap, sinLineas);
-                }
+                // criterio de pension por la hora actual, como al entrar en la comanda
+                determinaAplicaPension(mesa.submesas.get(subMesaSel));
                 if (recalculaPension) {
                     recalculaPension = false;
                     recalculaPension(mesa.submesas.get(subMesaSel));
@@ -5327,7 +5323,6 @@ public class ActivityInicio extends AppCompatActivity
             String tTipoPension = "";
             String tDescTipoPension = "";
             String tHoraApertua = "";
-            String tAplicap = null;
 
             ArrayList<ClaseLineaVentas> lineasSubmesa = new ArrayList<>();
             for (LineasVenta linea : lineas) {
@@ -5348,7 +5343,6 @@ public class ActivityInicio extends AppCompatActivity
                     tTipoPension = pension.getTipoPension();
                     tDescTipoPension = pension.getDescTipoPension();
                     tHoraApertua = pension.getHora_apertura();
-                    tAplicap = pension.getAplicap();
                     break;
                 }
             }
@@ -5361,8 +5355,9 @@ public class ActivityInicio extends AppCompatActivity
             submesa.descTipoPension = tDescTipoPension;
             if (tHoraApertua != null) submesa.horaApertura = tHoraApertua;
 
-            // criterio de pension: el que fijo el servidor al abrir la mesa (aplicap) o, si la mesa esta vacia, el horario de apertura
-            determinaAplicaPension(submesa, tAplicap, lineasSubmesa.isEmpty());
+            // criterio de pension: se decide por la hora actual cada vez que se entra en la comanda (no por el aplicap que
+            // tenga la cabecera): lo que se pida ahora lleva o no pension segun el horario vigente y al enviar se actualiza la cabecera
+            determinaAplicaPension(submesa);
 
         }
 
@@ -5853,7 +5848,7 @@ public class ActivityInicio extends AppCompatActivity
         mesa.nSubmesas += 1;
         String horaApertura = ClaseUtils.now("HH:mm:ss");
         ClaseSubMesas nuevaSubmesa = new ClaseSubMesas(mesa.nSubmesas, ClaseSubMesas.enEstados.abierta, false, pax, 0, habitacion, pension,"","","", false, horaApertura,"","");
-        determinaAplicaPension(nuevaSubmesa, null, true); // criterio por horario en el momento de abrirla
+        determinaAplicaPension(nuevaSubmesa); // criterio por la hora actual
         mesa.submesas.add(nuevaSubmesa);
         if (actualizaSel) {
             subMesaSel = mesa.submesas.size() - 1;
@@ -6782,36 +6777,23 @@ public class ActivityInicio extends AppCompatActivity
     }
 
     /**
-     * Fija si a la submesa se le aplica la pension.
-     * El criterio se decide una sola vez, al abrir la mesa, y se mantiene en modificaciones posteriores:
-     * - aplicapServidor "S": el servidor ya lo fijo, se respeta aunque la hora actual quede fuera del horario
-     * - aplicapServidor "N" con la mesa vacia: es el momento de decidirlo por el horario de apertura (se enviara con las lineas)
-     * - aplicapServidor "N" con lineas: la mesa se abrio sin pension, se mantiene
-     * - null (API sin aplicap o criterio aun no fijado): se decide por horario de apertura
-     * calculaAplicaPension se ejecuta siempre para disponer del tipo y tramo horario que se muestran en pantalla.
+     * Fija si a la submesa se le aplica la pension segun la hora actual (con el margen de cortesia configurado).
+     * Se evalua cada vez que se abre la mesa o se entra en la comanda, aunque la cabecera ya tuviera un criterio:
+     * - si ahora se esta en horario, el icono pasa a aplicada y lo que se pida llevara pension
+     * - si ya paso el horario, el icono pasa a no aplicada y lo que se pida ira a precio normal
+     * Las lineas ya comandadas no se tocan. Al enviar la comanda viaja el criterio vigente y el backend actualiza la cabecera.
      */
-    private static void determinaAplicaPension(ClaseSubMesas submesa, String aplicapServidor, boolean mesaVacia) {
-        calculaAplicaPension(submesa, margenPensionMinutos());
-
-        if (aplicapServidor == null || aplicapServidor.trim().isEmpty()) {
-            submesa.aplicap = submesa.aplicaPension ? "S" : "N";
-        } else if (aplicapServidor.trim().equalsIgnoreCase("S")) {
-            submesa.aplicaPension = true;
-            submesa.aplicap = "S";
-        } else if (mesaVacia) {
-            submesa.aplicap = submesa.aplicaPension ? "S" : "N";
-        } else {
-            submesa.aplicaPension = false;
-            submesa.aplicap = "N";
-        }
+    private static void determinaAplicaPension(ClaseSubMesas submesa) {
+        calculaAplicaPension(submesa, ClaseUtils.now("HH:mm:ss"), margenPensionMinutos());
+        submesa.aplicap = submesa.aplicaPension ? "S" : "N";
     }
 
     /**
-     * Comprueba si la hora de apertura de la submesa cae en algun tramo horario (D/A/C) compatible con su tipo de pension.
+     * Comprueba si la hora indicada (HH:mm:ss) cae en algun tramo horario (D/A/C) compatible con el tipo de pension de la submesa.
      * El tramo se amplia con el margen de cortesia (minutos antes y despues). Si la hora cae en varios tramos compatibles gana
      * siempre aplicar la pension; para el tipo/horario mostrado se prefiere el tramo que la contiene sin margen.
      */
-    private static void calculaAplicaPension(ClaseSubMesas submesa, int margenMinutos) {
+    private static void calculaAplicaPension(ClaseSubMesas submesa, String hora, int margenMinutos) {
 
         List<Hora_Comidas> horarios = null;
         try {
@@ -6859,9 +6841,9 @@ public class ActivityInicio extends AppCompatActivity
                 }
 
                 if (tiposValidos.contains(submesa.tipoPension)) {
-                    if (tramoExacto == null && horaEnTramo(submesa.horaApertura, horario.getDesde_hora(), horario.getHasta_hora(), 0)) {
+                    if (tramoExacto == null && horaEnTramo(hora, horario.getDesde_hora(), horario.getHasta_hora(), 0)) {
                         tramoExacto = horario;
-                    } else if (tramoConMargen == null && horaEnTramo(submesa.horaApertura, horario.getDesde_hora(), horario.getHasta_hora(), margenMinutos)) {
+                    } else if (tramoConMargen == null && horaEnTramo(hora, horario.getDesde_hora(), horario.getHasta_hora(), margenMinutos)) {
                         tramoConMargen = horario;
                     }
                 }
