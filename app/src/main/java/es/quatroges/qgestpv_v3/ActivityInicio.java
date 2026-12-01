@@ -302,6 +302,8 @@ public class ActivityInicio extends AppCompatActivity
     private static ClaseBaseDatos baseDatos;
 
     private static Handler hdDelay;
+    /** peticion diferida de conectaWS: una sola pendiente, la ultima accion solicitada */
+    private static Handler hdConectaWS;
     private static Handler hSyncDatos;
 
     private static Handler hActualizaDetalle;
@@ -1687,14 +1689,22 @@ public class ActivityInicio extends AppCompatActivity
         }
     }
 
-    public static <T> void conectaWS(enAccionesWS accion, final T args) {
+    /**
+     * Lanza la accion contra el servicio web tras un test de conexion, con 200 ms de espera.
+     * La accion viaja con sus propios args: no se lee ultimaAccionWs al disparar, porque si el usuario pide una accion
+     * (p. ej. siguePlato) mientras esta pendiente el test del ciclo de checkConexion, ese test se ejecutaria con la accion
+     * nueva y args = null (NullPointerException al mostrar el aviso). Ademas solo queda una peticion diferida pendiente:
+     * la ultima solicitada descarta la anterior, en vez de lanzar dos tests simultaneos.
+     */
+    public static <T> void conectaWS(final enAccionesWS accion, final T args) {
 
         hSyncDatos.removeCallbacksAndMessages(null);
-        hdDelay = new Handler();
-        hdDelay.postDelayed(new Runnable() {
+        if (hdConectaWS == null) hdConectaWS = new Handler();
+        hdConectaWS.removeCallbacksAndMessages(null);
+        hdConectaWS.postDelayed(new Runnable() {
             @Override
             public void run() {
-                testWS(ultimaAccionWs, args);
+                testWS(accion, args);
             }
         }, 200);
     }
@@ -1854,8 +1864,8 @@ public class ActivityInicio extends AppCompatActivity
                             break;
 
                         case siguePlato:
-                            ClaseUtils.ProgressDialogo.mostrarDialogo(true, ((ArgSiguePlato) args).aviso, context.getResources().getString(R.string.progress_strEspera), context);
                             try {
+                                ClaseUtils.ProgressDialogo.mostrarDialogo(true, ((ArgSiguePlato) args).aviso, context.getResources().getString(R.string.progress_strEspera), context);
                                 ServSincronizaBD.startActionSiguePlato(context, configuracion.codigo, configuracion.deviceID, tpv.codtpv, String.valueOf(mesa.mesa) + "-" + mesa.descripcion, ClaseUtils.SiguePlatos.getOrden(), mesa.pax, handlerNotificaWS, (Activity) context);
                             } catch (Exception ex) {
                                 errorPeticion = true;
@@ -1930,8 +1940,8 @@ public class ActivityInicio extends AppCompatActivity
                             break;
 
                         case imprimeFactura:
-                            ClaseUtils.ProgressDialogo.mostrarDialogo(true, ((ArgImprimeFactura) args).aviso, context.getResources().getString(R.string.progress_strEspera), context);
                             try {
+                                ClaseUtils.ProgressDialogo.mostrarDialogo(true, ((ArgImprimeFactura) args).aviso, context.getResources().getString(R.string.progress_strEspera), context);
                                 ServSincronizaBD.startActionImprimeFactura(context, configuracion.codigo, configuracion.deviceID, ((ArgImprimeFactura) args).codenl, handlerNotificaWS, (Activity) context);
                             } catch (Exception ex) {
                                 errorPeticion = true;
