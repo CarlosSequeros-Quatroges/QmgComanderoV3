@@ -6,9 +6,9 @@ android {
         applicationId "es.quatroges.qgestpv_v3"
         minSdkVersion 26
         targetSdkVersion 37
-        versionCode 8
+        versionCode 9
 
-        versionName "QMGComandero_v3.2.4_code8_bd.8_20261030......"
+        versionName "QMGComandero_v3.2.5_code9_bd.9_20261203121500"
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     buildTypes {
@@ -23,6 +23,7 @@ android {
         aidl true
     }
 }
+
 
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
