@@ -34,6 +34,16 @@ public class Hora_Comidas {
     @Expose
     private String codtpv;
 
+    /** margen de cortesia en minutos antes del comienzo del tramo (compartido con el TPV de Windows) */
+    @SerializedName("margenc")
+    @Expose
+    private int margenc;
+
+    /** margen de cortesia en minutos despues del final del tramo (compartido con el TPV de Windows) */
+    @SerializedName("margenf")
+    @Expose
+    private int margenf;
+
 
 
     private String md5;
@@ -43,12 +53,14 @@ public class Hora_Comidas {
     }
 
     @Ignore
-    public Hora_Comidas(int codigo, String desde_hora, String hasta_hora, String tipo, String codtpv){
+    public Hora_Comidas(int codigo, String desde_hora, String hasta_hora, String tipo, String codtpv, int margenc, int margenf){
         this.codigo = codigo;
         this.desde_hora = desde_hora;
         this.hasta_hora = hasta_hora;
         this.tipo = tipo;
         this.codtpv = codtpv;
+        this.margenc = margenc;
+        this.margenf = margenf;
         this.calculaMD5();
     }
 
@@ -92,6 +104,22 @@ public class Hora_Comidas {
         this.codtpv = codtpv;
     }
 
+    public int getMargenc() {
+        return margenc;
+    }
+
+    public void setMargenc(int margenc) {
+        this.margenc = margenc;
+    }
+
+    public int getMargenf() {
+        return margenf;
+    }
+
+    public void setMargenf(int margenf) {
+        this.margenf = margenf;
+    }
+
     public String getMd5() {
         return md5;
     }
@@ -101,7 +129,7 @@ public class Hora_Comidas {
     }
 
     public void calculaMD5() {
-        md5 = ClaseUtils.md5(String.valueOf(codigo)+desde_hora+hasta_hora+tipo+codtpv);
+        md5 = ClaseUtils.md5(String.valueOf(codigo)+desde_hora+hasta_hora+tipo+codtpv+String.valueOf(margenc)+String.valueOf(margenf));
     }
 
 }

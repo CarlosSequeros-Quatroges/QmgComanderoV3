@@ -2335,14 +2335,17 @@ public class ClaseUtils {
 
             if (listaHoraComidas != null ) {
                 for (Hora_Comidas hora : listaHoraComidas) {
+                    // margenes de cortesia del tramo, si los tiene: "13:00 a 16:00 (-10 / +15 min)"
+                    String margenes = (hora.getMargenc() > 0 || hora.getMargenf() > 0)
+                            ? " (-" + hora.getMargenc() + " / +" + hora.getMargenf() + " min)" : "";
                     if (hora.getTipo().equalsIgnoreCase("D")) {
-                        tvHorarioDesayuno.setText("Pase desayuno: " +hora.getDesde_hora() + " a " + hora.getHasta_hora());
+                        tvHorarioDesayuno.setText("Pase desayuno: " +hora.getDesde_hora() + " a " + hora.getHasta_hora() + margenes);
                         tvHorarioDesayuno.setVisibility(VISIBLE);
                     } else if (hora.getTipo().equalsIgnoreCase("A")) {
-                        tvHorarioAlmuerzo.setText("Pase almuerzo: "+hora.getDesde_hora() + " a " + hora.getHasta_hora());
+                        tvHorarioAlmuerzo.setText("Pase almuerzo: "+hora.getDesde_hora() + " a " + hora.getHasta_hora() + margenes);
                         tvHorarioAlmuerzo.setVisibility(VISIBLE);
                     } else if (hora.getTipo().equalsIgnoreCase("C")) {
-                        tvHorarioCena.setText("Pase cena: "+hora.getDesde_hora() + " a " + hora.getHasta_hora());
+                        tvHorarioCena.setText("Pase cena: "+hora.getDesde_hora() + " a " + hora.getHasta_hora() + margenes);
                         tvHorarioCena.setVisibility(VISIBLE);
                     }
 

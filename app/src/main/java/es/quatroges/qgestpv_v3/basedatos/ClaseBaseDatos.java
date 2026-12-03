@@ -94,7 +94,7 @@ public abstract class ClaseBaseDatos extends RoomDatabase {
                      ClaseBaseDatos.context =context;
                      INSTANCE = Room.databaseBuilder(context.getApplicationContext(), ClaseBaseDatos.class, DATABASE_NAME)
                              .fallbackToDestructiveMigration()
-                             .addMigrations(Migraciones.MIGRATION_6_7, Migraciones.MIGRATION_7_8)
+                             .addMigrations(Migraciones.MIGRATION_6_7, Migraciones.MIGRATION_7_8, Migraciones.MIGRATION_8_9)
                              .setQueryCallback((sqlQuery, bindArgs )-> {
                                  Log.d("ClaseBaseDatos", "SQL Query: " + sqlQuery + ",\n Args: " + bindArgs);
                              },Executors.newSingleThreadExecutor())
@@ -459,7 +459,6 @@ public abstract class ClaseBaseDatos extends RoomDatabase {
             INSTANCE.upsetConfiguracion(new Configuracion("timer_fragment", String.valueOf(bDatosParametros.getInt("timerFragment"))), 1, 1);
             INSTANCE.upsetConfiguracion(new Configuracion("refresco_mesas", String.valueOf(bDatosParametros.getInt("refrescoMesas", 15))), 1, 1);
             INSTANCE.upsetConfiguracion(new Configuracion("vibrar_pedidos", String.valueOf(bDatosParametros.getBoolean("vibrarPedidos", true))), 1, 1);
-            INSTANCE.upsetConfiguracion(new Configuracion("margen_pension", String.valueOf(bDatosParametros.getInt("margenPension", 10))), 1, 1);
         }
 
         if (bDatosWS != null) {

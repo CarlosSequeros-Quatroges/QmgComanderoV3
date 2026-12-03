@@ -5,7 +5,7 @@ import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
 public class Migraciones {
-    public static final int DATABASE_VERSION = 8;
+    public static final int DATABASE_VERSION = 9;
 
     public static final Migration MIGRATION_6_7 = new Migration(6, 7) {
         @Override
@@ -33,6 +33,15 @@ public class Migraciones {
         @Override
         public void migrate(@NonNull SupportSQLiteDatabase database) {
             database.execSQL("ALTER TABLE `productos` ADD COLUMN `preciop` TEXT");
+        }
+    };
+
+    /** Margenes de cortesia (minutos al comienzo y al final) de cada tramo horario en hora_comidas. */
+    public static final Migration MIGRATION_8_9 = new Migration(8, 9) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE `hora_comidas` ADD COLUMN `margenc` INTEGER NOT NULL DEFAULT 0");
+            database.execSQL("ALTER TABLE `hora_comidas` ADD COLUMN `margenf` INTEGER NOT NULL DEFAULT 0");
         }
     };
 }
