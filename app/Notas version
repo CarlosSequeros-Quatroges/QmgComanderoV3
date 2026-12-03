@@ -17,6 +17,27 @@ soporte de archivo hosts.txt para hacer proxy de nombre público a ip
 
 corrige filas hora_comida con crc nulo
 
+17/11/2026
+Se añade descarga de precio pensión y gestiona la venta con precio según se aplique o no.
+Añade a cabecera los campos pension y aplicap
+Refresca el estado de mesa mientras está en planning de mesa
+Se puede configurar  si aplica o no el archivo hosts.txt en la comunicación
+Se añaden los extras a la impresión desde la app
+
+
+CODE 8 -PUBLICADA
+
+03/12/2026
+Se añade Pestaña de pedidos al planning de mesa para gestionar pedidos web
+Se añade campo margen de inicio y final del turno en minutos a la tabla hora_comidas para gestionar margen de cortesía
+Se aplica pensión por la hora en el momento que está pidiendo. No solo cuando se habre la mesa. Se puede abrir sin pensión y más adelante
+seguir añadiendo productos con pensión porque entra en horario de aplicación y viceversa.
+Cada linea de venta marca si se aplicó o no pensión cuando se comandó
+Se corrige el cierre inesperado de aplicación cuando se pulsaba "marchaPlato" si coincidía con una consulta de estado
+
+CODE 9 -PUBLICADA
+
+
 
 
 
